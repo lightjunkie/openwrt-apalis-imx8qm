@@ -1,0 +1,48 @@
+From 43bf71355ebd962eebfa287bf66b961c74b6b45a Mon Sep 17 00:00:00 2001
+From: Stefan <stefan.erker@gmx.net>
+Date: Sat, 28 Mar 2026 19:50:16 +0100
+Subject: [PATCH 1/4] imx: add Toradex Apalis iMX8QM device entry
+
+---
+ target/linux/imx/image/cortexa53.mk | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/target/linux/imx/image/cortexa53.mk b/target/linux/imx/image/cortexa53.mk
+index 378bf67..a59d38e 100644
+--- a/target/linux/imx/image/cortexa53.mk
++++ b/target/linux/imx/image/cortexa53.mk
+@@ -79,3 +79,31 @@ define Device/gateworks_venice
+   IMAGE/img.gz := boot-scr | boot-img-ext4 | sdcard-img-ext4 | gzip | append-metadata
+ endef
+ TARGET_DEVICES += gateworks_venice
++define Device/toradex_apalis_imx8qm
++    $(call Device/Default)
++    FILESYSTEMS := squashfs ext4
++    DEVICE_VENDOR := Toradex
++    DEVICE_MODEL := Apalis iMX8QM
++    SUPPORTED_DEVICES := \
++        toradex,apalis-imx8-eval \
++        toradex,apalis-imx8-ixora-v1.1 \
++        toradex,apalis-imx8-v1.1
++    BOOT_SCRIPT := toradex_apalis_imx8qm
++    PARTITION_OFFSET := 32M
++    DEVICE_DTS := \
++        imx8qm-apalis-eval \
++        imx8qm-apalis-eval-v1.2 \
++        imx8qm-apalis-ixora-v1.1 \
++        imx8qm-apalis-v1.1-eval \
++        imx8qm-apalis-v1.1-eval-v1.2 \
++        imx8qm-apalis-v1.1-ixora-v1.1 \
++        imx8qm-apalis-v1.1-ixora-v1.2
++    DEVICE_PACKAGES := \
++        kmod-can kmod-can-flexcan kmod-can-raw \
++        kmod-leds-gpio kmod-gpio-button-hotplug \
++        kmod-pps-gpio kmod-rtc-ds1307 \
++        kmod-mwifiex-pcie mwifiex-pcie-firmware
++    IMAGES := img.gz
++    IMAGE/img.gz := boot-scr | boot-img-ext4 | sdcard-img-ext4 | gzip | append-metadata
++endef
++TARGET_DEVICES += toradex_apalis_imx8qm
+-- 
+2.43.0
+

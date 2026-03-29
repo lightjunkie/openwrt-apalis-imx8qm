@@ -1,0 +1,133 @@
+From 7c4c51e8bdcaf3be93dc99d31f5aa006687d8d1f Mon Sep 17 00:00:00 2001
+From: Stefan <stefan.erker@gmx.net>
+Date: Sun, 29 Mar 2026 09:30:11 +0200
+Subject: [PATCH 4/4] imx: apalis-imx8qm: add Toradex Easy Installer (TEZI)
+ image target
+
+Adds a TEZI-compatible image artifact for the Apalis iMX8QM to enable
+clean full-system installation via Toradex Easy Installer, without
+requiring manual SSH file transfer.
+
+The tezi.tar artifact contains:
+- image.json: TEZI v2 metadata describing the partition layout
+- boot.vfat.gz: FAT32 boot partition (kernel Image, 7 DTBs, bootscript)
+- rootfs.tar.xz: root filesystem for ext4 extraction
+- imx-boot: bootloader written raw to mmcblk0boot0 at offset 0
+
+Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+---
+ target/linux/imx/image/cortexa53.mk       | 35 ++++++++++++++++
+ target/linux/imx/image/tezi-image.json.in | 49 +++++++++++++++++++++++
+ 2 files changed, 84 insertions(+)
+ create mode 100644 target/linux/imx/image/tezi-image.json.in
+
+diff --git a/target/linux/imx/image/cortexa53.mk b/target/linux/imx/image/cortexa53.mk
+index a59d38e..e4fe41e 100644
+--- a/target/linux/imx/image/cortexa53.mk
++++ b/target/linux/imx/image/cortexa53.mk
+@@ -26,6 +26,39 @@ define Build/sdcard-img-ext4
+ 		256
+ endef
+ 
++define Build/boot-img-fat
++	rm -fR $@.boot $@.bootvfat
++	mkdir -p $@.boot
++	$(foreach dts,$(DEVICE_DTS), $(CP) $(KDIR)/image-$(dts).dtb $@.boot/$(dts).dtb;)
++	$(foreach dtbo,$(DEVICE_DTS_OVERLAY), $(CP) $(KDIR)/image-$(dtbo).dtbo $@.boot/$(dtbo).dtbo;)
++	$(CP) $(IMAGE_KERNEL) $@.boot/Image
++	-$(CP) $@-boot.scr $@.boot/boot.scr
++	mkfs.fat -n "BOOT" -F 32 -C $@.bootvfat \
++		$$(($(CONFIG_TARGET_KERNEL_PARTSIZE) * 1024))
++	( cd $@.boot && MTOOLS_SKIP_CHECK=1 mcopy -i $@.bootvfat -s * :: )
++	rm -rf $@.boot
++endef
++
++define Build/tezi-img
++	rm -rf $@.tezi
++	mkdir -p $@.tezi
++	gzip -9 -c $@.bootvfat > $@.tezi/boot.vfat.gz
++	( cd $(TARGET_DIR) && tar --numeric-owner --owner=0 --group=0 \
++		$(if $(SOURCE_DATE_EPOCH),--mtime="@$(SOURCE_DATE_EPOCH)") \
++		-cJf $@.tezi/rootfs.tar.xz . )
++	$(CP) $(BIN_DIR)/imx-boot-$(DEVICE_NAME) $@.tezi/imx-boot
++	sed \
++		-e 's/@VERSION@/$(VERSION_NUMBER)/g' \
++		-e "s/@DATE@/$$(date -u +%Y-%m-%d)/g" \
++		-e 's/@BOOT_SIZE@/$(CONFIG_TARGET_KERNEL_PARTSIZE)/g' \
++		-e 's/@ROOTFS_SIZE@/$(CONFIG_TARGET_ROOTFS_PARTSIZE)/g' \
++		$(TOPDIR)/target/linux/imx/image/tezi-image.json.in \
++		> $@.tezi/image.json
++	tar -C $@.tezi -cf $@ --owner=0 --group=0 \
++		image.json boot.vfat.gz rootfs.tar.xz imx-boot
++	rm -rf $@.tezi $@.bootvfat
++endef
++
+ define Device/Default
+   PROFILES := Default
+   FILESYSTEMS := squashfs ubifs ext4
+@@ -105,5 +138,7 @@ define Device/toradex_apalis_imx8qm
+         kmod-mwifiex-pcie mwifiex-pcie-firmware
+     IMAGES := img.gz
+     IMAGE/img.gz := boot-scr | boot-img-ext4 | sdcard-img-ext4 | gzip | append-metadata
++    ARTIFACTS := tezi.tar
++    ARTIFACT/tezi.tar := boot-scr | boot-img-fat | tezi-img
+ endef
+ TARGET_DEVICES += toradex_apalis_imx8qm
+diff --git a/target/linux/imx/image/tezi-image.json.in b/target/linux/imx/image/tezi-image.json.in
+new file mode 100644
+index 0000000..fe2192c
+--- /dev/null
++++ b/target/linux/imx/image/tezi-image.json.in
+@@ -0,0 +1,49 @@
++{
++    "config_format": 2,
++    "autoinstall": false,
++    "name": "OpenWrt @VERSION@ - Toradex Apalis iMX8QM",
++    "description": "OpenWrt Linux for Toradex Apalis iMX8QM (ARM Cortex-A53)",
++    "version": "@VERSION@",
++    "release_date": "@DATE@",
++    "u_boot_env": [],
++    "blockdevs": [
++        {
++            "name": "mmcblk0boot0",
++            "partitions": [],
++            "raw_copies": [
++                {
++                    "rawfile": {
++                        "filename": "imx-boot",
++                        "size": 4194304
++                    },
++                    "offset": 0
++                }
++            ]
++        },
++        {
++            "name": "mmcblk0",
++            "partitions": [
++                {
++                    "partition_size_nominal": @BOOT_SIZE@,
++                    "want_maximised": false,
++                    "content": {
++                        "label": "BOOT",
++                        "filesystem_type": "FAT",
++                        "filename": "boot.vfat.gz",
++                        "uncompressed_size": @BOOT_SIZE@
++                    }
++                },
++                {
++                    "partition_size_nominal": @ROOTFS_SIZE@,
++                    "want_maximised": true,
++                    "content": {
++                        "label": "rootfs",
++                        "filesystem_type": "ext4",
++                        "filename": "rootfs.tar.xz",
++                        "uncompressed_size": 50
++                    }
++                }
++            ]
++        }
++    ]
++}
+-- 
+2.43.0
+
