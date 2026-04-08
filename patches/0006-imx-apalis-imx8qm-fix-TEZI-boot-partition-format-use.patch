@@ -1,0 +1,85 @@
+From f30c4758185c390f74734ac2884cb2919a4580ec Mon Sep 17 00:00:00 2001
+From: Stefan <stefan.erker@gmx.net>
+Date: Wed, 8 Apr 2026 22:52:32 +0200
+Subject: [PATCH] imx: apalis-imx8qm: fix TEZI boot partition format - use
+ tar.xz instead of raw FAT image
+
+TEZI expects boot partition content as a tar archive (which it extracts
+into a FAT filesystem it creates), not a raw FAT image. Replace the
+mkfs.fat/mcopy approach with a direct tar.xz of the boot files.
+
+Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+---
+ target/linux/imx/image/cortexa53.mk       | 25 ++++++++---------------
+ target/linux/imx/image/tezi-image.json.in |  2 +-
+ 2 files changed, 10 insertions(+), 17 deletions(-)
+
+diff --git a/target/linux/imx/image/cortexa53.mk b/target/linux/imx/image/cortexa53.mk
+index e4fe41e..8ca5b66 100644
+--- a/target/linux/imx/image/cortexa53.mk
++++ b/target/linux/imx/image/cortexa53.mk
+@@ -26,23 +26,16 @@ define Build/sdcard-img-ext4
+ 		256
+ endef
+ 
+-define Build/boot-img-fat
+-	rm -fR $@.boot $@.bootvfat
+-	mkdir -p $@.boot
++define Build/tezi-img
++	rm -rf $@.tezi $@.boot
++	mkdir -p $@.tezi $@.boot
+ 	$(foreach dts,$(DEVICE_DTS), $(CP) $(KDIR)/image-$(dts).dtb $@.boot/$(dts).dtb;)
+ 	$(foreach dtbo,$(DEVICE_DTS_OVERLAY), $(CP) $(KDIR)/image-$(dtbo).dtbo $@.boot/$(dtbo).dtbo;)
+ 	$(CP) $(IMAGE_KERNEL) $@.boot/Image
+ 	-$(CP) $@-boot.scr $@.boot/boot.scr
+-	mkfs.fat -n "BOOT" -F 32 -C $@.bootvfat \
+-		$$(($(CONFIG_TARGET_KERNEL_PARTSIZE) * 1024))
+-	( cd $@.boot && MTOOLS_SKIP_CHECK=1 mcopy -i $@.bootvfat -s * :: )
+-	rm -rf $@.boot
+-endef
+-
+-define Build/tezi-img
+-	rm -rf $@.tezi
+-	mkdir -p $@.tezi
+-	gzip -9 -c $@.bootvfat > $@.tezi/boot.vfat.gz
++	tar -C $@.boot --numeric-owner --owner=0 --group=0 \
++		$(if $(SOURCE_DATE_EPOCH),--mtime="@$(SOURCE_DATE_EPOCH)") \
++		-cJf $@.tezi/boot.tar.xz .
+ 	( cd $(TARGET_DIR) && tar --numeric-owner --owner=0 --group=0 \
+ 		$(if $(SOURCE_DATE_EPOCH),--mtime="@$(SOURCE_DATE_EPOCH)") \
+ 		-cJf $@.tezi/rootfs.tar.xz . )
+@@ -55,8 +48,8 @@ define Build/tezi-img
+ 		$(TOPDIR)/target/linux/imx/image/tezi-image.json.in \
+ 		> $@.tezi/image.json
+ 	tar -C $@.tezi -cf $@ --owner=0 --group=0 \
+-		image.json boot.vfat.gz rootfs.tar.xz imx-boot
+-	rm -rf $@.tezi $@.bootvfat
++		image.json boot.tar.xz rootfs.tar.xz imx-boot
++	rm -rf $@.tezi $@.boot
+ endef
+ 
+ define Device/Default
+@@ -139,6 +132,6 @@ define Device/toradex_apalis_imx8qm
+     IMAGES := img.gz
+     IMAGE/img.gz := boot-scr | boot-img-ext4 | sdcard-img-ext4 | gzip | append-metadata
+     ARTIFACTS := tezi.tar
+-    ARTIFACT/tezi.tar := boot-scr | boot-img-fat | tezi-img
++    ARTIFACT/tezi.tar := boot-scr | tezi-img
+ endef
+ TARGET_DEVICES += toradex_apalis_imx8qm
+diff --git a/target/linux/imx/image/tezi-image.json.in b/target/linux/imx/image/tezi-image.json.in
+index a540102..f4c20eb 100644
+--- a/target/linux/imx/image/tezi-image.json.in
++++ b/target/linux/imx/image/tezi-image.json.in
+@@ -29,7 +29,7 @@
+                     "content": {
+                         "label": "BOOT",
+                         "filesystem_type": "FAT",
+-                        "filename": "boot.vfat.gz",
++                        "filename": "boot.tar.xz",
+                         "uncompressed_size": @BOOT_SIZE@
+                     }
+                 },
+-- 
+2.43.0
+

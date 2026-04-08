@@ -1,8 +1,8 @@
 From 7c4c51e8bdcaf3be93dc99d31f5aa006687d8d1f Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.erker@gmx.net>
 Date: Sun, 29 Mar 2026 09:30:11 +0200
-Subject: [PATCH 4/4] imx: apalis-imx8qm: add Toradex Easy Installer (TEZI)
- image target
+Subject: [PATCH] imx: apalis-imx8qm: add Toradex Easy Installer (TEZI) image
+ target
 
 Adds a TEZI-compatible image artifact for the Apalis iMX8QM to enable
 clean full-system installation via Toradex Easy Installer, without

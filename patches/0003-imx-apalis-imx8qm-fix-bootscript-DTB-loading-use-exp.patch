@@ -1,8 +1,8 @@
 From 2857d865958e01902843e6957bee2edd3f2c873a Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.erker@gmx.net>
 Date: Sun, 29 Mar 2026 00:40:08 +0100
-Subject: [PATCH 3/4] imx: apalis-imx8qm: fix bootscript DTB loading - use
- explicit DTB list instead of fdtfile
+Subject: [PATCH] imx: apalis-imx8qm: fix bootscript DTB loading - use explicit
+ DTB list instead of fdtfile
 
 ---
  .../imx/image/bootscript-toradex_apalis_imx8qm    | 15 +++++++++++----

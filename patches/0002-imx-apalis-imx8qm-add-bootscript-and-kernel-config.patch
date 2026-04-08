@@ -1,7 +1,7 @@
 From 0a2abd206669141f4e6006182fe27cec4c5bb32c Mon Sep 17 00:00:00 2001
 From: Stefan <stefan.erker@gmx.net>
 Date: Sat, 28 Mar 2026 19:55:35 +0100
-Subject: [PATCH 2/4] imx: apalis-imx8qm: add bootscript and kernel config
+Subject: [PATCH] imx: apalis-imx8qm: add bootscript and kernel config
 
 ---
  target/linux/imx/cortexa53/config-default     | 10 +++++++++
