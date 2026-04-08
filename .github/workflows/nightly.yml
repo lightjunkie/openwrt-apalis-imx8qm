@@ -30,6 +30,11 @@ jobs:
             libncurses-dev libssl-dev python3-setuptools \
             rsync unzip zlib1g-dev file wget
 
+      - name: OpenWrt 25.12.2 klonen
+        run: |
+          git clone --depth=1 --branch v25.12.2 \
+            https://github.com/openwrt/openwrt.git openwrt
+
       - name: Download-Cache laden
         uses: actions/cache@v4
         with:
@@ -37,11 +42,6 @@ jobs:
           key: openwrt-dl-25.12.2-${{ hashFiles('configs/apalis-imx8qm.config') }}
           restore-keys: |
             openwrt-dl-25.12.2-
-
-      - name: OpenWrt 25.12.2 klonen
-        run: |
-          git clone --depth=1 --branch v25.12.2 \
-            https://github.com/openwrt/openwrt.git openwrt
 
       - name: Port-Patches anwenden
         run: bash scripts/apply-patches.sh openwrt
