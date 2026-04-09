@@ -1,0 +1,92 @@
+From ce594c4adb9f788e2da603670da751b4cd9d5c1e Mon Sep 17 00:00:00 2001
+From: Stefan <stefan.erker@gmx.net>
+Date: Thu, 9 Apr 2026 20:24:49 +0200
+Subject: [PATCH] imx: apalis-imx8qm: add SCU driver support for iMX8QM boot
+
+Enable CONFIG_IMX_SCU, CONFIG_IMX_SCU_PD, CONFIG_IMX_MBOX,
+CONFIG_CLK_IMX8QXP, CONFIG_PINCTRL_IMX8QM and related options
+required for iMX8QM peripheral access (GPIO, MMC, UART, Ethernet).
+
+Also add Kernel/Configure override to run olddefconfig after the
+OpenWrt config merge, so that newly-visible options are resolved
+to their defaults without interactive input.
+
+Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+---
+ target/linux/imx/Makefile    | 12 ++++++++++++
+ target/linux/imx/config-6.12 | 16 ++++++++++++++++
+ 2 files changed, 28 insertions(+)
+
+diff --git a/target/linux/imx/Makefile b/target/linux/imx/Makefile
+index 69a46c5..4f93609 100644
+--- a/target/linux/imx/Makefile
++++ b/target/linux/imx/Makefile
+@@ -15,4 +15,16 @@ include $(INCLUDE_DIR)/target.mk
+ 
+ DEFAULT_PACKAGES += uboot-envtools mkf2fs e2fsprogs blkid
+ 
++# Run olddefconfig after the standard config merge to resolve any newly-visible
++# options (e.g. those gated on CONFIG_IMX_SCU / CONFIG_MAILBOX) without
++# requiring interactive input.  Sync .config.set and vermagic so module
++# compatibility is preserved.
++define Kernel/Configure
++	$(call Kernel/Configure/Default)
++	+$(KERNEL_MAKE) olddefconfig
++	cp $(LINUX_DIR)/.config $(LINUX_DIR)/.config.set
++	cp $(LINUX_DIR)/.config $(LINUX_DIR)/.config.prev
++	grep '=[ym]' $(LINUX_DIR)/.config.set | LC_ALL=C sort | $(MKHASH) md5 > $(LINUX_DIR)/.vermagic
++endef
++
+ $(eval $(call BuildTarget))
+diff --git a/target/linux/imx/config-6.12 b/target/linux/imx/config-6.12
+index ff1007e..85c015c 100644
+--- a/target/linux/imx/config-6.12
++++ b/target/linux/imx/config-6.12
+@@ -51,6 +51,8 @@ CONFIG_CLKSRC_MMIO=y
+ # CONFIG_CLK_IMX8MN is not set
+ # CONFIG_CLK_IMX8MP is not set
+ # CONFIG_CLK_IMX8MQ is not set
++CONFIG_CLK_IMX8QXP=y
++CONFIG_MXC_CLK_SCU=y
+ # CONFIG_CLK_IMX8ULP is not set
+ # CONFIG_CLK_IMX93 is not set
+ # CONFIG_CLK_IMX95_BLK_CTL is not set
+@@ -257,7 +259,16 @@ CONFIG_IMX_DMA=y
+ # CONFIG_IMX_GPCV2_PM_DOMAINS is not set
+ CONFIG_IMX_INTMUX=y
+ CONFIG_IMX_IRQSTEER=y
++CONFIG_MAILBOX=y
++# CONFIG_MAILBOX_TEST is not set
++CONFIG_IMX_MBOX=y
++# CONFIG_IMX_DSP is not set
++# CONFIG_IMX_SC_THERMAL is not set
++# CONFIG_IMX_SC_WDT is not set
+ CONFIG_IMX_MU_MSI=m
++CONFIG_IMX_SCU=y
++CONFIG_IMX_SCU_PD=y
++CONFIG_GPIO_IMX_SCU=y
+ CONFIG_IMX_SDMA=y
+ CONFIG_IMX_THERMAL=y
+ # CONFIG_IMX_WEIM is not set
+@@ -325,6 +336,7 @@ CONFIG_NR_CPUS=4
+ CONFIG_NVMEM=y
+ # CONFIG_NVMEM_IMX_IIM is not set
+ CONFIG_NVMEM_IMX_OCOTP=y
++# CONFIG_NVMEM_IMX_OCOTP_SCU is not set
+ # CONFIG_NVMEM_IMX_OCOTP_ELE is not set
+ CONFIG_NVMEM_LAYOUTS=y
+ # CONFIG_NVMEM_SNVS_LPGPR is not set
+@@ -354,6 +366,10 @@ CONFIG_PHYLINK=y
+ # CONFIG_PHY_FSL_IMX8QM_HSIO is not set
+ # CONFIG_PHY_FSL_SAMSUNG_HDMI_PHY is not set
+ CONFIG_PINCTRL=y
++CONFIG_PINCTRL_IMX8QM=y
++# CONFIG_PINCTRL_IMX8QXP is not set
++# CONFIG_PINCTRL_IMX8DXL is not set
++CONFIG_PINCTRL_IMX_SCU=y
+ # CONFIG_PINCTRL_IMX8ULP is not set
+ # CONFIG_PINCTRL_IMX91 is not set
+ # CONFIG_PINCTRL_IMX93 is not set
+-- 
+2.43.0
+
