@@ -93,6 +93,7 @@ jobs:
           name: openwrt-apalis-imx8qm-${{ github.run_number }}
           path: |
             openwrt/bin/targets/imx/cortexa53/*tezi.tar
+            openwrt/bin/targets/imx/cortexa53/*sysupgrade.tar
             openwrt/bin/targets/imx/cortexa53/*squashfs-img.gz
             openwrt/bin/targets/imx/cortexa53/*.manifest
           retention-days: 30
