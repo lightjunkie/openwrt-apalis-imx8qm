@@ -1,0 +1,11 @@
+#!/bin/sh
+# Factory TEZI first boot. Keep HTTPS local until a technician provisions the unit.
+set -e
+uci set 'dropbear.@dropbear[0].Interface=lan'
+uci set 'dropbear.@dropbear[0].PasswordAuth=off'
+uci set 'dropbear.@dropbear[0].RootPasswordAuth=off'
+uci commit dropbear
+uci -q delete uhttpd.main.listen_http || :
+uci -q delete uhttpd.main.listen_https || :
+uci add_list uhttpd.main.listen_https='127.0.0.1:443'
+uci commit uhttpd

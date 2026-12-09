@@ -1,0 +1,11 @@
+#!/bin/sh
+. /lib/functions/uci-defaults.sh
+. /lib/functions/system.sh
+
+case "$(board_name)" in
+    toradex,apalis-imx8-v1.1-eval)
+        board_config_update
+        ucidef_set_interface_lan 'eth0'
+        board_config_flush
+        ;;
+esac

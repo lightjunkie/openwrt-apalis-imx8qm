@@ -1,0 +1,178 @@
+From: Max Krummenacher <max.krummenacher@toradex.com>
+Subject: [PATCH] Enable PCIe on Toradex Apalis iMX8QM V1.1 Eval
+Origin: https://github.com/torvalds/linux/commit/e2cfc140ae25cff0aae5a417adef0c0da61951c4
+
+Rebase the Eval and V1.1 hunks onto v6.12.112. This keeps the original
+added and removed lines and adjusts context for the older board audio nodes.
+Ixora changes are outside the MCCB lab target.
+
+diff --git a/arch/arm64/boot/dts/freescale/imx8-apalis-eval.dtsi b/arch/arm64/boot/dts/freescale/imx8-apalis-eval.dtsi
+--- a/arch/arm64/boot/dts/freescale/imx8-apalis-eval.dtsi
++++ b/arch/arm64/boot/dts/freescale/imx8-apalis-eval.dtsi
+@@ -100,7 +100,10 @@
+ 	status = "okay";
+ };
+ 
+-/* TODO: Apalis PCIE1 */
++/* Apalis PCIE1 */
++&pciea {
++	status = "okay";
++};
+ 
+ /* TODO: Apalis BKL1_PWM */
+ 
+@@ -108,7 +111,10 @@
+ 
+ /* TODO: Apalis Analogue Audio */
+ 
+-/* TODO: Apalis SATA1 */
++/* Apalis SATA1 */
++&sata {
++	status = "okay";
++};
+ 
+ /* TODO: Apalis SPDIF1 */
+ 
+diff --git a/arch/arm64/boot/dts/freescale/imx8-apalis-v1.1.dtsi b/arch/arm64/boot/dts/freescale/imx8-apalis-v1.1.dtsi
+--- a/arch/arm64/boot/dts/freescale/imx8-apalis-v1.1.dtsi
++++ b/arch/arm64/boot/dts/freescale/imx8-apalis-v1.1.dtsi
+@@ -283,6 +283,25 @@
+ 	pinctrl-0 = <&pinctrl_flexcan3>;
+ };
+ 
++&hsio_phy {
++	fsl,hsio-cfg = "pciea-pcieb-sata";
++	fsl,refclk-pad-mode = "input";
++	status = "okay";
++};
++
++&hsio_refa_clk {
++	pinctrl-names = "default";
++	pinctrl-0 = <&pinctrl_pcie_sata_refclk>;
++	enable-gpios = <&lsio_gpio4 11 GPIO_ACTIVE_HIGH>;
++};
++
++&hsio_refb_clk {
++	pinctrl-names = "default";
++	pinctrl-0 = <&pinctrl_pcie_wifi_refclk>;
++	clocks = <&hsio_refa_clk>;
++	enable-gpios = <&lsio_gpio2 11 GPIO_ACTIVE_HIGH>;
++};
++
+ /* TODO: Apalis HDMI1 */
+ 
+ /* On-module I2C */
+@@ -426,7 +445,10 @@
+ 			  "MXM3_112",
+ 			  "MXM3_118",
+ 			  "MXM3_114",
+-			  "MXM3_116";
++			  "MXM3_116",
++			  "",
++			  "",
++			  "MXM3_26";
+ };
+ 
+ &lsio_gpio1 {
+@@ -498,15 +520,6 @@
+ 			  "MXM3_183",
+ 			  "MXM3_185",
+ 			  "MXM3_187";
+-
+-	pcie-wifi-hog {
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&pinctrl_pcie_wifi_refclk>;
+-		gpio-hog;
+-		gpios = <11 GPIO_ACTIVE_HIGH>;
+-		line-name = "PCIE_WIFI_CLK";
+-		output-high;
+-	};
+ };
+ 
+ &lsio_gpio3 {
+@@ -572,16 +585,6 @@
+ 			  "MXM3_291",
+ 			  "MXM3_289",
+ 			  "MXM3_287";
+-
+-	/* Enable pcie root / sata ref clock unconditionally */
+-	pcie-sata-hog {
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&pinctrl_pcie_sata_refclk>;
+-		gpio-hog;
+-		gpios = <11 GPIO_ACTIVE_HIGH>;
+-		line-name = "PCIE_SATA_CLK";
+-		output-high;
+-	};
+ };
+ 
+ &lsio_gpio5 {
+@@ -683,17 +686,36 @@
+ 	status = "okay";
+ };
+ 
+-/* TODO: Apalis PCIE1 */
+-
+-/* TODO: On-module Wi-Fi */
++/* Apalis PCIE1 */
++&pciea {
++	pinctrl-names = "default";
++	pinctrl-0 = <&pinctrl_reset_moci>;
++	phys = <&hsio_phy 0 PHY_TYPE_PCIE 0>;
++	phy-names = "pcie-phy";
++	reset-gpio = <&lsio_gpio0 30 GPIO_ACTIVE_LOW>;
++	vpcie-supply = <&reg_pcie_switch>;
++};
++
++/* On-module Wi-Fi */
++&pcieb {
++	pinctrl-names = "default";
++	pinctrl-0 = <&pinctrl_pcieb>, <&pinctrl_wifi>;
++	phys = <&hsio_phy 1 PHY_TYPE_PCIE 1>;
++	phy-names = "pcie-phy";
++	reset-gpio = <&lsio_gpio5 0 GPIO_ACTIVE_LOW>;
++	status = "okay";
++};
++
++&phyx2_lpcg {
++	clocks = <&hsio_refa_clk>, <&hsio_refb_clk>,
++		 <&hsio_refa_clk>, <&hsio_per_clk>;
++};
+ 
+ /* TODO: Apalis BKL1_PWM */
+ 
+ /* TODO: Apalis DAP1 */
+ 
+ /* TODO: Analogue Audio */
+-
+-/* TODO: Apalis SATA1 */
+ 
+ /* TODO: Apalis SPDIF1 */
+ 
+diff --git a/arch/arm64/boot/dts/freescale/imx8qm-apalis.dtsi b/arch/arm64/boot/dts/freescale/imx8qm-apalis.dtsi
+--- a/arch/arm64/boot/dts/freescale/imx8qm-apalis.dtsi
++++ b/arch/arm64/boot/dts/freescale/imx8qm-apalis.dtsi
+@@ -22,6 +22,10 @@
+  */
+ &fec1 {
+ 	phy-mode = "rgmii-rxid";
++};
++
++&hsio_refa_clk {
++	enable-gpios = <&lsio_gpio4 27 GPIO_ACTIVE_HIGH>;
+ };
+ 
+ /* TODO: Apalis HDMI1 */
+@@ -190,12 +194,6 @@
+ 			  "MXM3_291",
+ 			  "MXM3_289",
+ 			  "MXM3_287";
+-
+-	/* Enable pcie root / sata ref clock unconditionally */
+-	pcie-sata-hog {
+-		gpios = <27 GPIO_ACTIVE_HIGH>;
+-	};
+-
+ };
+ 
+ &lsio_gpio5 {

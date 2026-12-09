@@ -1,0 +1,38 @@
+{
+  "config_format": 4,
+  "autoinstall": false,
+  "name": "MCCB @MODE@ - OpenWrt @VERSION@ (Apalis iMX8QM 0037)",
+  "description": "@DESCRIPTION@",
+  "version": "@VERSION@",
+  "release_date": "@DATE@",
+  "supported_product_ids": ["0037"],
+  "blockdevs": [
+    {
+      "name": "mmcblk0",
+      "table_type": "dos",
+      "partitions": [
+        {
+          "partition_size_nominal": @BOOT_MIB@,
+          "active": true,
+          "want_maximised": false,
+          "content": {
+            "label": "BOOT",
+            "filesystem_type": "FAT",
+            "filename": "boot.tar.xz",
+            "uncompressed_size": @BOOT_PAYLOAD_MIB@
+          }
+        },
+        {
+          "partition_size_nominal": @ROOT_MIB@,
+          "want_maximised": true,
+          "content": {
+            "label": "rootfs",
+            "filesystem_type": "ext4",
+            "filename": "rootfs.tar.xz",
+            "uncompressed_size": @ROOT_PAYLOAD_MIB@
+          }
+        }
+      ]
+    }
+  ]
+}

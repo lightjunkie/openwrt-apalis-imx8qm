@@ -1,0 +1,4 @@
+* text=auto eol=lf
+firmware/* -text
+# Unified diffs retain the leading space on unchanged lines, including blank lines.
+*.patch whitespace=-blank-at-eol,-space-before-tab
